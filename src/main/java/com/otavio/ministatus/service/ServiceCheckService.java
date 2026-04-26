@@ -5,9 +5,10 @@ import com.otavio.ministatus.entity.CheckStatus;
 import com.otavio.ministatus.entity.MonitoredService;
 import com.otavio.ministatus.entity.ServiceCheck;
 import com.otavio.ministatus.repository.MonitoredServiceRepository;
+import com.otavio.ministatus.repository.ServiceCheckRepository;
 import org.springframework.stereotype.Service;
 
-import java.net,URI;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -25,13 +26,17 @@ public class ServiceCheckService {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
-    public ServiceCheckService(ServiceCheckRepository checkRepository, MonitoredServiceRepository serviceRepository) {
+    public ServiceCheckService(
+            ServiceCheckRepository checkRepository,
+            MonitoredServiceRepository serviceRepository
+    ) {
         this.checkRepository = checkRepository;
         this.serviceRepository = serviceRepository;
     }
 
     public ServiceCheck checkService(Long serviceId) {
-        MonitoredService service = monitoredServiceService.findById(serviceId);
+        MonitoredService service = serviceRepository.findById(serviceId)
+                .orElseThrow(() -> new RuntimeException("Service not found"));
 
         ServiceCheck check = new ServiceCheck();
         check.setService(service);
@@ -39,14 +44,16 @@ public class ServiceCheckService {
         long start = System.nanoTime();
 
         try {
-
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(service.getUrl()))
                     .timeout(Duration.ofSeconds(5))
                     .GET()
                     .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = httpClient.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString()
+            );
 
             long end = System.nanoTime();
             long responseTimeMs = (end - start) / 1_000_000;
@@ -56,7 +63,7 @@ public class ServiceCheckService {
             check.setStatusCode(statusCode);
             check.setResponseTimeMs(responseTimeMs);
 
-            if (statusCode >= 200 && statusCode < 300) {
+            if (statusCode >= 200 && statusCode < 400) {
                 check.setStatus(CheckStatus.UP);
             } else {
                 check.setStatus(CheckStatus.DOWN);
@@ -80,17 +87,29 @@ public class ServiceCheckService {
     }
 
     public UptimeResponse getUptime(Long serviceId) {
-        MonitoredService service = monitoredServiceService.findById(serviceId);
+        MonitoredService service = serviceRepository.findById(serviceId)
+                .orElseThrow(() -> new RuntimeException("Service not found"));
+
         List<ServiceCheck> checks = checkRepository.findByServiceIdOrderByCheckedAtDesc(serviceId);
 
         long totalChecks = checks.size();
-        long upChecks = checks.stream().filter(c -> c.getStatus() == CheckStatus.UP).count();
+
+        long upChecks = checks.stream()
+                .filter(check -> check.getStatus() == CheckStatus.UP)
+                .count();
 
         long downChecks = totalChecks - upChecks;
 
-        double uptimePercentage = totalChecks > 0 ? (upChecks * 100.0) / totalChecks : 0.0;
+        double uptimePercentage = totalChecks > 0
+                ? (upChecks * 100.0) / totalChecks
+                : 0.0;
 
-        return new UptimeResponse(service.getName(), totalChecks, upChecks, downChecks, uptimePercentage);
+        return new UptimeResponse(
+                service.getName(),
+                totalChecks,
+                upChecks,
+                downChecks,
+                uptimePercentage
+        );
     }
-
 }

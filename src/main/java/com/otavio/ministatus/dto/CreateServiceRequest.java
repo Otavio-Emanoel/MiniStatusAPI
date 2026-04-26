@@ -1,9 +1,9 @@
-package com.otavio.ministatus.entity;
+package com.otavio.ministatus.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
 public class CreateServiceRequest {
-    
+
     @NotBlank
     private String name;
 

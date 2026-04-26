@@ -1,4 +1,4 @@
-package com.otavio.ministatus.entity;
+package com.otavio.ministatus.service;
 
 import com.otavio.ministatus.dto.CreateServiceRequest;
 import com.otavio.ministatus.entity.MonitoredService;

@@ -1,14 +1,20 @@
-package otavio.ministatus.dto;
+package com.otavio.ministatus.dto;
 
 public class UptimeResponse {
-    
+
     private String serviceName;
     private long totalChecks;
     private long upChecks;
     private long downChecks;
     private double uptimePercentage;
 
-    public UptimeResponse(String serviceName, long totalChecks, long upChecks, long downChecks, double uptimePercentage) {
+    public UptimeResponse(
+            String serviceName,
+            long totalChecks,
+            long upChecks,
+            long downChecks,
+            double uptimePercentage
+    ) {
         this.serviceName = serviceName;
         this.totalChecks = totalChecks;
         this.upChecks = upChecks;
